@@ -5,6 +5,7 @@ import type { Product } from "@/types/product";
 import { useState, useEffect } from "react";
 import { useFilters } from "@/components/FilterProvider";
 import { createClient } from "@/lib/supabase/client";
+import { PAGE_SIZE } from "@/lib/constants";
 
 type ProductGridProps = {
   products: Product[];
@@ -19,6 +20,7 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
   const [allProducts, setAllProducts] = useState<Product[]>(products); // the client-side collection of products that will grow as new batches arrive
   const { resetSignal } = useFilters();
   const [isLoading, setIsLoading] = useState(false);
+  const [productCount, setProductCount] = useState(totalCount); // this state initially takes the number of products in databse, productCount represent filtered query
 
   const supabase = createClient();
 
@@ -27,7 +29,7 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
 
     try {
       const from = allProducts.length;
-      const to = from + 11;
+      const to = from + PAGE_SIZE - 1;
       setIsLoading(true); // fetching is in progress
       const { data: newProducts, error } = await supabase // newProducts represents new batched products
         .from("products")

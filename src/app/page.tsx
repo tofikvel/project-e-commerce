@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import ProductGrid from "@/components/ProductGrid";
+import { PAGE_SIZE } from "@/lib/constants";
 
 export default async function Home() {
   const supabase = await createClient();
@@ -16,7 +17,7 @@ export default async function Home() {
     category:categories (id, name, slug)`,
       { count: "exact" }, // retrieves the number of all the products available in the database
     )
-    .range(0, 11);
+    .range(0, PAGE_SIZE - 1);
   if (error) {
     return (
       <main>
