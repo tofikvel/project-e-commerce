@@ -4,6 +4,7 @@ import ProductCard from "./ProductCard";
 import type { Product } from "@/types/product";
 import { useState, useEffect } from "react";
 import { useFilters } from "@/components/FilterProvider";
+import { createClient } from "@/lib/supabase/client";
 
 type ProductGridProps = {
   products: Product[];
@@ -15,21 +16,46 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [sortOrder, setSortOrder] = useState<"" | "price-asc" | "price-desc">("");
-  const [visibleCount, setVisibleCount] = useState(6);
   const [allProducts, setAllProducts] = useState<Product[]>(products); // the client-side collection of products that will grow as new batches arrive
   const { resetSignal } = useFilters();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const supabase = createClient();
+
+  async function loadMoreProducts() {
+    // async allows to use await because fetching data from database takes
+
+    try {
+      const from = allProducts.length;
+      const to = from + 11;
+      setIsLoading(true); // fetching is in progress
+      const { data: newProducts, error } = await supabase // newProducts represents new batched products
+        .from("products")
+        .select(
+          `
+    *,
+    images:product_images (id, url, alt, sort_order),
+    category:categories (id, name, slug)
+  `,
+        )
+        .range(from, to);
+      if (error) {
+        throw error;
+      }
+      setAllProducts((prev) => [...prev, ...(newProducts ?? [])]);
+    } catch (error) {
+      console.error("Error loading more products:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   // resets states when user clicks on Home link in navbar
   useEffect(() => {
     setSearchQuery("");
     setSelectedCategory("");
     setSortOrder("");
-    setVisibleCount(6);
   }, [resetSignal]);
-
-  useEffect(() => {
-    setVisibleCount(6);
-  }, [searchQuery, selectedCategory, sortOrder]);
 
   if (allProducts.length === 0) {
     return <p>No products available</p>;
@@ -50,8 +76,6 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
     }
     return 0;
   });
-
-  const visibleProducts = sortedProducts.slice(0, visibleCount);
 
   return (
     <>
@@ -95,15 +119,15 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
         <h2>No products found. Try a different search.</h2>
       ) : (
         <div className="w-full min-w-0 grid grid-cols-2 md:grid-cols-3 gap-4 mt-3">
-          {visibleProducts.map((product) => (
+          {sortedProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}
-      {visibleCount < sortedProducts.length && (
+      {totalCount !== null && allProducts.length < totalCount && (
         <div className="flex justify-center mt-3">
-          <button onClick={() => setVisibleCount((prev) => prev + 6)} className="mx-auto p-3 cursor-pointer border">
-            Load More
+          <button onClick={loadMoreProducts} className="mx-auto p-3 cursor-pointer border" disabled={isLoading}>
+            {isLoading ? "Loading..." : "Load More"}
           </button>
         </div>
       )}
