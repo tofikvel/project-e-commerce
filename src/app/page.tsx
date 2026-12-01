@@ -4,9 +4,19 @@ import ProductGrid from "@/components/ProductGrid";
 export default async function Home() {
   const supabase = await createClient();
 
-  const { data: products, error } = await supabase.from("products").select(`*, 
+  const {
+    data: products,
+    error,
+    count,
+  } = await supabase
+    .from("products")
+    .select(
+      `*,
     images:product_images (id, url, alt, sort_order),
-    category:categories (id, name, slug)`);
+    category:categories (id, name, slug)`,
+      { count: "exact" }, // retrieves the number of all the products available in the database
+    )
+    .range(0, 11);
   if (error) {
     return (
       <main>
@@ -29,7 +39,7 @@ export default async function Home() {
   return (
     <main className="mx-auto w-full max-w-6xl p-8">
       <div className="mt-8">
-        <ProductGrid products={products} categories={categories} />
+        <ProductGrid products={products} categories={categories} totalCount={count} />
       </div>
     </main>
   );

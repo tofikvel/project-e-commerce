@@ -8,13 +8,15 @@ import { useFilters } from "@/components/FilterProvider";
 type ProductGridProps = {
   products: Product[];
   categories: { id: string; name: string; slug: string }[];
+  totalCount: number | null;
 };
 
-const ProductGrid = ({ products, categories }: ProductGridProps) => {
+const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [sortOrder, setSortOrder] = useState<"" | "price-asc" | "price-desc">("");
   const [visibleCount, setVisibleCount] = useState(6);
+  const [allProducts, setAllProducts] = useState<Product[]>(products); // the client-side collection of products that will grow as new batches arrive
   const { resetSignal } = useFilters();
 
   // resets states when user clicks on Home link in navbar
@@ -29,11 +31,11 @@ const ProductGrid = ({ products, categories }: ProductGridProps) => {
     setVisibleCount(6);
   }, [searchQuery, selectedCategory, sortOrder]);
 
-  if (products.length === 0) {
+  if (allProducts.length === 0) {
     return <p>No products available</p>;
   }
 
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = allProducts.filter((product) => {
     return (
       (selectedCategory === "" || product.category.id === selectedCategory) &&
       product.name.toLowerCase().includes(searchQuery.toLowerCase())
