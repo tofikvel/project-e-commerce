@@ -2,7 +2,7 @@
 
 import ProductCard from "./ProductCard";
 import type { Product } from "@/types/product";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useFilters } from "@/components/FilterProvider";
 import { createClient } from "@/lib/supabase/client";
 import { PAGE_SIZE } from "@/lib/constants";
@@ -20,31 +20,58 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
   const [allProducts, setAllProducts] = useState<Product[]>(products); // the client-side collection of products that will grow as new batches arrive
   const { resetSignal } = useFilters();
   const [isLoading, setIsLoading] = useState(false);
-  const [productCount, setProductCount] = useState(totalCount); // this state initially takes the number of products in databse, productCount represent filtered query
+  const [productCount, setProductCount] = useState(totalCount); // this state initially takes the number of products in databse, productCount represents filtered query
+  const [errorMessage, setErrorMessage] = useState("");
+  const isInitialRender = useRef(true);
 
   const supabase = createClient();
 
-  async function loadMoreProducts() {
-    // async allows to use await because fetching data from database takes
+  async function fetchProducts(from: number) {
+    const to = from + PAGE_SIZE - 1;
 
+    let query = supabase.from("products").select(
+      `
+      *,
+      images:product_images (id, url, alt, sort_order),
+      category:categories (id, name, slug)
+    `,
+      { count: "exact" },
+    );
+    if (selectedCategory) {
+      query = query.eq("category_id", selectedCategory);
+    }
+    if (searchQuery.trim()) {
+      query = query.ilike("name", `%${searchQuery.trim()}%`);
+    }
+    switch (sortOrder) {
+      case "price-asc":
+        query = query.order("price", { ascending: true });
+        break;
+
+      case "price-desc":
+        query = query.order("price", { ascending: false });
+        break;
+    }
+    query = query.range(from, to);
+    const { data, error, count } = await query;
+    if (error) {
+      throw error;
+    }
+    return {
+      products: data ?? [],
+      count: count ?? 0,
+    };
+  }
+
+  async function loadMoreProducts() {
     try {
       const from = allProducts.length;
-      const to = from + PAGE_SIZE - 1;
-      setIsLoading(true); // fetching is in progress
-      const { data: newProducts, error } = await supabase // newProducts represents new batched products
-        .from("products")
-        .select(
-          `
-    *,
-    images:product_images (id, url, alt, sort_order),
-    category:categories (id, name, slug)
-  `,
-        )
-        .range(from, to);
-      if (error) {
-        throw error;
-      }
-      setAllProducts((prev) => [...prev, ...(newProducts ?? [])]);
+      setIsLoading(true);
+
+      const { products: newProducts, count } = await fetchProducts(from);
+
+      setAllProducts((prev) => [...prev, ...newProducts]);
+      setProductCount(count);
     } catch (error) {
       console.error("Error loading more products:", error);
     } finally {
@@ -58,6 +85,28 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
     setSelectedCategory("");
     setSortOrder("");
   }, [resetSignal]);
+
+  useEffect(() => {
+    if (isInitialRender.current) {
+      isInitialRender.current = false;
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage("");
+
+    fetchProducts(0)
+      .then(({ products, count }) => {
+        setAllProducts(products);
+        setProductCount(count);
+      })
+      .catch((error) => {
+        console.error("Error fetching products:", error);
+        setErrorMessage("Unable to load products. Please try again.");
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }, [searchQuery, selectedCategory, sortOrder]);
 
   if (allProducts.length === 0) {
     return <p>No products available</p>;

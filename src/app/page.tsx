@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import ProductGrid from "@/components/ProductGrid";
-import { PAGE_SIZE } from "@/lib/constants";
+import { PAGE_SIZE } from "@/lib/constants"; // for example: 12
 
 export default async function Home() {
   const supabase = await createClient();
