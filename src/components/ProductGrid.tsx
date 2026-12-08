@@ -45,11 +45,14 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
     }
     switch (sortOrder) {
       case "price-asc":
-        query = query.order("price", { ascending: true });
+        query = query.order("price", { ascending: true }).order("id", { ascending: true });
         break;
 
       case "price-desc":
-        query = query.order("price", { ascending: false });
+        query = query.order("price", { ascending: false }).order("id", { ascending: true });
+        break;
+      case "":
+        query = query.order("id", { ascending: true });
         break;
     }
     query = query.range(from, to);
@@ -64,6 +67,7 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
   }
 
   async function loadMoreProducts() {
+    // this function runs whenever the user clicks on Load More button
     try {
       const from = allProducts.length;
       setIsLoading(true);
@@ -74,6 +78,7 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
       setProductCount(count);
     } catch (error) {
       console.error("Error loading more products:", error);
+      setErrorMessage("Unable to load more products. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -87,6 +92,8 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
   }, [resetSignal]);
 
   useEffect(() => {
+    let ignore = false;
+
     if (isInitialRender.current) {
       isInitialRender.current = false;
       return;
@@ -96,37 +103,29 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
 
     fetchProducts(0)
       .then(({ products, count }) => {
+        if (ignore) return;
         setAllProducts(products);
         setProductCount(count);
       })
       .catch((error) => {
+        if (ignore) return;
         console.error("Error fetching products:", error);
         setErrorMessage("Unable to load products. Please try again.");
       })
       .finally(() => {
+        if (ignore) return;
         setIsLoading(false);
       });
+
+    // request cleanup
+    return () => {
+      ignore = true;
+    };
   }, [searchQuery, selectedCategory, sortOrder]);
 
-  if (allProducts.length === 0) {
-    return <p>No products available</p>;
-  }
-
-  const filteredProducts = allProducts.filter((product) => {
-    return (
-      (selectedCategory === "" || product.category.id === selectedCategory) &&
-      product.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  });
-
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (sortOrder === "price-asc") {
-      return a.price - b.price;
-    } else if (sortOrder === "price-desc") {
-      return b.price - a.price;
-    }
-    return 0;
-  });
+  // if (allProducts.length === 0) {
+  //   return <p>No products available</p>;
+  // }
 
   return (
     <>
@@ -165,17 +164,17 @@ const ProductGrid = ({ products, categories, totalCount }: ProductGridProps) => 
           <option value="price-desc">Price: high to low</option>
         </select>
       </div>
-
-      {filteredProducts.length === 0 ? (
+      {errorMessage && <p>{errorMessage}</p>}
+      {allProducts.length === 0 ? (
         <h2>No products found. Try a different search.</h2>
       ) : (
         <div className="w-full min-w-0 grid grid-cols-2 md:grid-cols-3 gap-4 mt-3">
-          {sortedProducts.map((product) => (
+          {allProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}
-      {totalCount !== null && allProducts.length < totalCount && (
+      {productCount !== null && allProducts.length < productCount && (
         <div className="flex justify-center mt-3">
           <button onClick={loadMoreProducts} className="mx-auto p-3 cursor-pointer border" disabled={isLoading}>
             {isLoading ? "Loading..." : "Load More"}

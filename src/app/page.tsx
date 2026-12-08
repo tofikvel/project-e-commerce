@@ -17,6 +17,7 @@ export default async function Home() {
     category:categories (id, name, slug)`,
       { count: "exact" }, // retrieves the number of all the products available in the database
     )
+    .order("id", { ascending: true })
     .range(0, PAGE_SIZE - 1);
   if (error) {
     return (
