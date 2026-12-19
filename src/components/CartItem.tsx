@@ -31,6 +31,7 @@ export default function CartItem({ item }: CartItemProps) {
             <p>{item.name}</p>
             <p>PLN {item.price}</p>
             <p>{item.quantity}</p>
+            <p>{item.stock}</p>
           </div>
           <div className="flex justify-between" id="item-button-group">
             <div className="flex space-x-1">

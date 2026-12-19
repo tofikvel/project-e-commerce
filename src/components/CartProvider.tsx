@@ -41,7 +41,7 @@ const CartProvider = ({ children }: CartProviderProps) => {
     setItems((currentItems) => {
       const existingItem = currentItems.find((cartItem) => cartItem.productId === item.productId);
 
-      // this just finds that item by comparing their id's and adding quantity or just adding one
+      // finds that item by comparing their id's and adding quantity or just adding one
       if (existingItem) {
         return currentItems.map((cartItem) => {
           // this return - returns an entire updated cart array
