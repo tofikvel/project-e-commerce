@@ -14,6 +14,10 @@ type ProductPurchaseProps = {
 const ProductPurchase = ({ productId, name, price, image, stock }: ProductPurchaseProps) => {
   const [quantity, setQuantity] = useState(1);
 
+  function quantityReset() {
+    setQuantity(1);
+  }
+
   return (
     <>
       <QuantitySelector quantity={quantity} setQuantity={setQuantity} stock={stock} />
@@ -24,6 +28,7 @@ const ProductPurchase = ({ productId, name, price, image, stock }: ProductPurcha
         image={image}
         stock={stock}
         quantity={quantity}
+        onItemAdded={quantityReset}
       />
     </>
   );
