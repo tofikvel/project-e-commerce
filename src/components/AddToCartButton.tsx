@@ -8,7 +8,7 @@ type AddToCartButtonProps = {
   image: string | null;
   stock: number;
   quantity: number;
-  onItemAdded: () => void;
+  onItemAdded?: () => void;
 };
 
 const AddToCartButton = ({ productId, name, price, image, stock, quantity, onItemAdded }: AddToCartButtonProps) => {
@@ -28,7 +28,7 @@ const AddToCartButton = ({ productId, name, price, image, stock, quantity, onIte
       quantity: quantity,
       stock,
     });
-    onItemAdded();
+    onItemAdded?.();
   }
 
   return (

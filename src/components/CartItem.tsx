@@ -30,8 +30,9 @@ export default function CartItem({ item }: CartItemProps) {
           <div>
             <p>{item.name}</p>
             <p>PLN {item.price}</p>
-            <p>{item.quantity}</p>
-            <p>{item.stock}</p>
+            <p>In stock: {item.stock}</p>
+            <p>Quantity: {item.quantity}</p>
+            <p className="font-bold">Item total: PLN {(item.price * item.quantity).toFixed(2)}</p>
           </div>
           <div className="flex justify-between" id="item-button-group">
             <div className="flex space-x-1">
