@@ -22,13 +22,20 @@ const CartProvider = ({ children }: CartProviderProps) => {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
-    const savedCart = localStorage.getItem("cart");
+    try {
+      const savedCart = localStorage.getItem("cart");
 
-    if (savedCart) {
-      setItems(JSON.parse(savedCart));
+      if (savedCart) {
+        const parsedCartItems = JSON.parse(savedCart);
+        if (Array.isArray(parsedCartItems)) {
+          setItems(parsedCartItems);
+        }
+      }
+    } catch (error) {
+      console.error("Error loading cart:", error);
+    } finally {
+      setIsLoaded(true);
     }
-
-    setIsLoaded(true);
   }, []);
 
   useEffect(() => {

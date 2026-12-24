@@ -47,7 +47,7 @@ export default function CartItem({ item }: CartItemProps) {
               <button
                 disabled={item.quantity === item.stock}
                 onClick={() => incrementItem(item.productId)}
-                className="cursor-pointer border h-10 w-10 shrink-0"
+                className="cursor-pointer border h-10 w-10 shrink-0 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +
               </button>
