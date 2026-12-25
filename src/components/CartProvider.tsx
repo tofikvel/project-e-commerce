@@ -26,9 +26,36 @@ const CartProvider = ({ children }: CartProviderProps) => {
       const savedCart = localStorage.getItem("cart");
 
       if (savedCart) {
-        const parsedCartItems = JSON.parse(savedCart);
+        const parsedCartItems: unknown = JSON.parse(savedCart);
         if (Array.isArray(parsedCartItems)) {
-          setItems(parsedCartItems);
+          const cartItems: unknown[] = parsedCartItems;
+          const cartItemStructure = cartItems.every((item) => {
+            if (typeof item !== "object" || item === null) {
+              return false;
+            } else {
+              const cartItem = item as Record<string, unknown>;
+              return (
+                typeof cartItem.productId === "string" &&
+                typeof cartItem.name === "string" &&
+                typeof cartItem.price === "number" &&
+                Number.isFinite(cartItem.price) &&
+                cartItem.price >= 0 &&
+                (typeof cartItem.image === "string" || cartItem.image === null) &&
+                typeof cartItem.quantity === "number" &&
+                Number.isFinite(cartItem.quantity) &&
+                Number.isInteger(cartItem.quantity) &&
+                cartItem.quantity > 0 &&
+                typeof cartItem.stock === "number" &&
+                Number.isFinite(cartItem.stock) &&
+                Number.isInteger(cartItem.stock) &&
+                cartItem.stock >= 0 &&
+                cartItem.quantity <= cartItem.stock
+              );
+            }
+          });
+          if (cartItemStructure) {
+            setItems(parsedCartItems as CartItem[]);
+          }
         }
       }
     } catch (error) {
