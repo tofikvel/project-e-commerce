@@ -1,23 +1,15 @@
-"use client";
-import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import SignOutButton from "./SignOutButton";
+import { createClient } from "@/lib/supabase/server";
 
-const Account = () => {
-  const supabase = createClient();
-  const router = useRouter();
+const Account = async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
 
-  async function handleSignOut() {
-    const { error } = await supabase.auth.signOut(); // ends the current user session
-    if (error) {
-      alert(error.message);
-      return;
-    }
-    router.push("/login"); // if no errors occured, redirecting user to the /login page
-  }
   return (
     <main>
       <h1>My account page</h1>
-      <button onClick={handleSignOut}>Sign Out</button>
+      <h3>Account email: {data.user?.email}</h3>
+      <SignOutButton />
     </main>
   );
 };
