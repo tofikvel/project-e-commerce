@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 const SignUp = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const router = useRouter();
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -33,7 +35,8 @@ const SignUp = () => {
       return;
     }
 
-    alert("Registration successful! Please check your email to confirm your account.");
+    // alert("Registration successful! Please check your email to confirm your account.");
+    router.push("/");
   }
 
   const supabase = createClient();
