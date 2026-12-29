@@ -31,7 +31,14 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  // gets the data about logged user in supabase
+  const { data, error } = await supabase.auth.getClaims();
+  const user = data?.claims;
+
+  // if unauthorized user tries to enter /account page, redirect them to the /login page
+  if (request.nextUrl.pathname.startsWith("/account") && !user) {
+    return NextResponse.redirect(new URL("/login", request.url));
+  }
 
   return supabaseResponse;
 }
